@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bird Hunter Pro - Multiplier</title>
+    <style>
+        body { margin: 0; font-family: sans-serif; background: #121212; color: white; overflow: hidden; }
+        #game-container { position: relative; width: 100vw; height: 70vh; background: #87CEEB; cursor: crosshair; }
+        #ui-panel { height: 30vh; padding: 20px; background: #1e1e1e; display: flex; justify-content: space-around; align-items: center; border-top: 4px solid #4caf50; }
+        .stat-card { background: #2d2d2d; padding: 15px; border-radius: 10px; text-align: center; min-width: 150px; }
+        .btn-pix { background: #00bfa5; color: black; border: none; padding: 10px 20px; font-weight: bold; border-radius: 5px; cursor: pointer; }
+        canvas { display: block; }
+        .bird { position: absolute; font-size: 40px; user-select: none; transition: transform 0.1s; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<div id="ui-panel">
+    <div class="stat-card">
+        <div>NÍVEL</div>
+        <h2 id="level-txt">1</h2>
+    </div>
+    <div class="stat-card">
+        <div>SALDO ACUMULADO</div>
+        <h2 id="balance-txt">R$ 0.00</h2>
+    </div>
+    <div class="stat-card">
+        <div>MULTIPLICADOR</div>
+        <h2 style="color: #ffca28;">5.6x</h2>
+    </div>
+    <button class="btn-pix" onclick="solicitarSaque()">SACAR VIA PIX</button>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight * 0.7;
+
+    let balance = 0;
+    let level = 1;
+    let multiplier = 5.6;
+    let birds = [];
+
+    // Lógica do Pássaro
+    class Bird {
+        constructor() {
+            this.x = -50;
+            this.y = Math.random() * (canvas.height - 50);
+            this.speed = (Math.random() * 3) + level;
+            this.size = 40;
+            this.reward = 2.00; // Valor base que será duplicado e multiplicado
+        }
+        update() {
+            this.x += this.speed;
+        }
+        draw() {
+            ctx.font = "40px Arial";
+            ctx.fillText("🦆", this.x, this.y);
+        }
+    }
+
+    function spawnBird() {
+        if (birds.length < 5) birds.push(new Bird());
+    }
+
+    function gameLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        birds.forEach((bird, index) => {
+            bird.update();
+            bird.draw();
+            if (bird.x > canvas.width) birds.splice(index, 1);
+        });
+        requestAnimationFrame(gameLoop);
+    }
+
+    // Clique e Acerto
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        birds.forEach((bird, index) => {
+            if (mouseX > bird.x && mouseX < bird.x + 50 && mouseY < bird.y && mouseY > bird.y - 50) {
+                // LÓGICA DE RECOMPENSA: (Valor Duplicado) * Multiplicador 5.6
+                const gain = (bird.reward * 2) * multiplier;
+                balance += gain;
+                
+                document.getElementById('balance-txt').innerText = `R$ ${balance.toFixed(2)}`;
+                birds.splice(index, 1);
+                checkLevelUp();
+            }
+        });
+    });
+
+    function checkLevelUp() {
+        if (balance > level * 500) {
+            level++;
+            document.getElementById('level-txt').innerText = level;
+            alert(`Parabéns! Você avançou para a Fase ${level}`);
+        }
+    }
+
+    function solicitarSaque() {
+        if (balance <= 0) {
+            alert("Saldo insuficiente para saque.");
+            return;
+        }
+        const chave = prompt("Digite sua chave PIX para o saque de R$ " + balance.toFixed(2));
+        if (chave) {
+            alert("Solicitação enviada com sucesso! O valor será processado.");
+            balance = 0;
+            document.getElementById('balance-txt').innerText = "R$ 0.00";
+        }
+    }
+
+    setInterval(spawnBird, 1500);
+    gameLoop();
+</script>
+</body>
+</html>
